@@ -1,5 +1,5 @@
 # jpegio from a bare clone as a user C module of stock MicroPython's unix port,
-# with the natmod kit's module_api headers at the commit natmod/Makefile pins:
+# with the natmod kit's module_api headers at the tag natmod/Makefile pins:
 # its golden corpus, the encoder round trip with Pillow reading every file
 # back, the LVGL-less contract and the example. The build beside LVGL, as its
 # JPEG decoder, is tested with the firmware builds in omnipython-builds.

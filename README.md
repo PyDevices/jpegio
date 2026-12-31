@@ -217,7 +217,7 @@ to it).
 
 Other C modules can encode through `jpegio._api`, the `jpegio_api_t` in
 [`src/jpegio.h`](src/jpegio.h); cameraio's `capture_jpeg()` does. Look it up with
-`module_api_find()` in [`module_api.h`](https://github.com/PyDevices/micropython-natmod/blob/d931d6cc649eabf1f828e357f450aba696562671/natmod/include/module_api.h), which gives `NULL` in a
+`module_api_find()` in [`module_api.h`](https://github.com/PyDevices/micropython-natmod/blob/v0.2.0/natmod/include/module_api.h), which gives `NULL` in a
 firmware without jpegio.
 
 ### Hardware decode (ESP32-P4)
@@ -361,7 +361,7 @@ are unconditional* below.
 [`natmod/`](natmod) builds `jpegio.mpy` from this repository's C, with
 `JpegDecoder` and `JpegEncoder` in it, both in software. It uses the
 [native module build kit](https://github.com/PyDevices/micropython-natmod),
-which the first build clones into `natmod/` at the commit `NATMOD_KIT_REF`
+which the first build clones into `natmod/` at the tag `NATMOD_KIT_REF`
 names (set `NATMOD_DIR` to use your own checkout). Point `MPY_DIR` at a
 checkout of the MicroPython release the board runs, with `mpy-cross` built,
 since a native file's format is tied to it:
