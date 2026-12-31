@@ -31,8 +31,9 @@ else()
     endforeach()
     if(NOT JPEGIO_API_DIR)
         message(FATAL_ERROR
-            "jpegio: set MODULE_API_DIR to the kit's natmod/include or run "
-            "'git clone -b v0.2.0 https://github.com/PyDevices/micropython-natmod' beside jpegio")
+            "jpegio: set MODULE_API_DIR to the kit's natmod/include or clone the kit beside jpegio.\n"
+            "  git clone https://github.com/PyDevices/micropython-natmod\n"
+            "Check out NATMOD_KIT_REF from natmod/Makefile.")
     endif()
 endif()
 
