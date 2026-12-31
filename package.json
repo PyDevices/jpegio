@@ -1,4 +1,5 @@
 {
+  "version": "0.2.0",
   "description": "JPEG decoding and encoding as a native module for stock MicroPython",
   "stands_in_for": "jpegio",
   "native_release": {

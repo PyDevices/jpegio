@@ -1,50 +1,61 @@
-# jpegio — baseline JPEG decoder (CircuitPython API, TJpgDec R0.03) and encoder
+![Four stripes, red, green, blue and white](assets/stripes.jpg)
 
-`import jpegio` gives MicroPython the same `JpegDecoder` CircuitPython ships
-natively, so one script decodes on both — CircuitPython uses its own, a
-MicroPython firmware built with this module uses this one. It exists so a
-`displaydev` firmware can show a camera's MJPEG frames (or a JPEG on flash)
-without carrying LVGL for its decoder.
+# jpegio
 
-```bash
-./build.py --port esp32 --board ESP32_GENERIC_P4 --variant C6_WIFI --flash 16MB --modules displayif,jpegio
+jpegio is the part of OmniPython that decodes JPEG into an RGB565 framebuffer
+and encodes RGB565 back to JPEG, on MicroPython-compatible boards. It has
+CircuitPython's `JpegDecoder` API, and adds a `JpegEncoder`.
+CircuitPython-compatible boards have CircuitPython's own `jpegio`.
+
+OmniPython firmware has jpegio built in. On stock MicroPython 1.29:
+
+```python
+import omip
+omip.install("jpegio")
 ```
 
-It lived in displayif until 2026-10-06, when it moved here on its own (the
-media modules roadmap's Phase 1), so a firmware that wants JPEG now names
-`jpegio` (`all` includes it). Platform-neutral C: built on every port from this
-directory's [`micropython.mk`](micropython.mk) / [`micropython.cmake`](micropython.cmake). Output is native-order RGB565, block by block, straight
-from TJpgDec — no full-frame buffer inside the module.
-
-Beside the `lvgl` usermod it is also LVGL's JPEG decoder: the
-same TJpgDec, registered through LVGL's public `lv_image_decoder_create`
-API, so `lv.image` shows JPEGs (webcam MJPEG frames included) with one
-decoder in the firmware — see [LVGL image decoder](#lvgl-image-decoder).
+`omip` installs the native `.mpy` that fits your board. Run
+`mip.install("github:PyDevices/omnipython/lib/omip.py")` once to put it on the
+board. Plain `mip` can't choose a native file.
 
 ```python
 import jpegio
-decoder = jpegio.JpegDecoder()          # allocates its ~3.7 KB work area once
-width, height = decoder.open("/sd/photo.jpg")
-buf = bytearray(width * height * 2)     # RGB565, tight, row-major
-decoder.decode(buf)
-display_drv.blit_rect(buf, 0, 0, width, height)
 
-# camera: hand each MCU block straight to the display, no frame buffer
-width, height = decoder.open(frame)     # bytes/bytearray/memoryview of one MJPEG frame
-decoder.decode(lambda x, y, w, h, mv: display_drv.blit_rect(mv, x, y, w, h), 1)
+# Four 40-pixel stripes: red, green, blue and white in RGB565.
+row = b"\x00\xf8" * 40 + b"\xe0\x07" * 40 + b"\x1f\x00" * 40 + b"\xff\xff" * 40
+jpeg = jpegio.JpegEncoder(quality=80).encode(row * 96, 160, 96)
+with open("stripes.jpg", "wb") as f:
+    f.write(jpeg)
+print(len(jpeg), "bytes")
 
-# and back: any RGB565 buffer to JPEG bytes
-data = jpegio.JpegEncoder(quality=80).encode(buf, width, height)
+# Decode it back at full size, and at an eighth for a thumbnail.
+decoder = jpegio.JpegDecoder()
+for scale in (0, 3):
+    w, h = decoder.open("stripes.jpg")
+    pixels = bytearray((w >> scale) * (h >> scale) * 2)
+    decoder.decode(pixels, scale)
+    print("%dx%d, first pixel 0x%04X" % (w >> scale, h >> scale, pixels[0] | pixels[1] << 8))
 ```
 
-`JpegEncoder` encodes on every port, in software, and on the ESP32-P4 it uses
-the chip's JPEG engine instead. The P4 can decode on its engine too, when you
-ask: `JpegDecoder(hardware=True)`. See [Encoding](#encoding) and
-[Hardware decode](#hardware-decode-esp32-p4).
+```text
+1186 bytes
+160x96, first pixel 0xF800
+20x12, first pixel 0xF800
+```
 
-[`examples/jpegio_simpletest.py`](examples/jpegio_simpletest.py) encodes a picture to JPEG and decodes it back, at full size and at one eighth.
+`stripes.jpg` is the picture at the top of this page.
 
-[`examples/jpegio_viewer.py`](examples/jpegio_viewer.py) shows the JPEGs another board or a computer sends on a screen, decoding each one at the size the screen needs.
+[API](#api) · [Examples](examples/) · [Roadmap](ROADMAP.md)
+
+The decoder writes pixels block by block, into a buffer or straight to a
+display through a callback, so a camera's MJPEG frames need no frame buffer
+inside the module. On the ESP32-P4 both directions can use the chip's JPEG
+engine ([Encoding](#encoding), [Hardware decode](#hardware-decode-esp32-p4)).
+Beside LVGL it is also LVGL's JPEG decoder ([LVGL image decoder](#lvgl-image-decoder)).
+[`examples/jpegio_simpletest.py`](examples/jpegio_simpletest.py) encodes a
+picture to JPEG and decodes it back, at full size and at one eighth.
+[`examples/jpegio_viewer.py`](examples/jpegio_viewer.py) shows the JPEGs
+another board or a computer sends on a screen.
 
 ## API
 
@@ -206,7 +217,7 @@ to it).
 
 Other C modules can encode through `jpegio._api`, the `jpegio_api_t` in
 [`src/jpegio.h`](src/jpegio.h); cameraio's `capture_jpeg()` does. Look it up with
-`module_api_find()` in [`module_api.h`](../module_api.h), which gives `NULL` in a
+`module_api_find()` in [`module_api.h`](https://github.com/PyDevices/micropython-natmod/blob/d931d6cc649eabf1f828e357f450aba696562671/natmod/include/module_api.h), which gives `NULL` in a
 firmware without jpegio.
 
 ### Hardware decode (ESP32-P4)
@@ -261,9 +272,8 @@ TJpgDec name, so a caller can tell them apart without module constants:
 | `JDR_INTR` | `RuntimeError` | output function interrupted the decode (the module's output functions never do) |
 
 A DHT-less frame (some cameras omit the standard Huffman tables and expect
-the decoder to supply them) fails `open()` with `JDR_FMT1`; whether the
-module should inject the default tables is an open decision recorded in the
-vision doc, not something done silently here.
+the decoder to supply them) fails `open()` with `JDR_FMT1`. jpegio doesn't supply the standard tables
+for it.
 
 ## Differences from CircuitPython
 
@@ -281,7 +291,31 @@ to byte-swap for `RGB565_SWAPPED`); see above. And errors are typed
 (`ValueError` / `MemoryError` / `RuntimeError`) rather than CP's uniform
 `RuntimeError`.
 
-## Build
+## Build it into firmware
+
+jpegio is a MicroPython user C module, and this repository is its folder. It
+publishes `jpegio._api` through two headers from the
+[native module build kit](https://github.com/PyDevices/micropython-natmod),
+`module_api.h` and `module_api_head.h` in its `natmod/include` folder. Clone
+both, then name jpegio in `USER_C_MODULES` and the kit's headers in
+`MODULE_API_DIR`:
+
+```bash
+git clone https://github.com/PyDevices/jpegio
+git init kit
+git -C kit fetch --depth 1 https://github.com/PyDevices/micropython-natmod \
+    "$(sed -n 's/^NATMOD_KIT_REF ?= //p' jpegio/natmod/Makefile)"
+git -C kit checkout FETCH_HEAD
+make -C micropython/ports/unix submodules
+make -C micropython/ports/unix USER_C_MODULES="$PWD/jpegio" \
+    MODULE_API_DIR="$PWD/kit/natmod/include"
+```
+
+The ports that build with CMake, such as `rp2` and `esp32`, take the same two
+settings. Without `MODULE_API_DIR`, the headers are looked for in the folder
+that holds `jpegio`.
+
+The pieces:
 
 - [`jpegio.c`](src/jpegio.c) — the module (`MP_REGISTER_MODULE(MP_QSTR_jpegio, ...)`) and
   `JpegDecoder`.
@@ -313,7 +347,7 @@ self-detects).** LVGL's own TJPGD is off by config on MicroPython
 (`LV_USE_TJPGD 0` in omnipython-lvgl's `lv_conf.h`), so nothing clashes with
 the vendored copy and LVGL has no JPEG decoder of its own; this module
 supplies one. When LVGL is in the same build (`USER_C_MODULES`
-names omnipython-lvgl's `ports/micropython`, which a [`build.py`](../../build.py) build with both modules does), both glue files
+names omnipython-lvgl's `ports/micropython`), both glue files
 compile [`lvgl_decoder.c`](src/lvgl_decoder.c) with `-DJPEGIO_LVGL_DECODER=1`; its `lvgl/lvgl.h`
 resolves through the repository root that port puts on the include
 path. `JPEGIO_LVGL=0` / `1` (make) or `-DJPEGIO_LVGL=OFF` / `ON` (CMake)
@@ -324,24 +358,30 @@ are unconditional* below.
 
 ## A native .mpy for stock MicroPython
 
-[`natmod/`](natmod) builds `jpegio.mpy` against the matching MicroPython
-release. The release workflow uses v1.29.0. It carries `JpegDecoder` and
-`JpegEncoder`, both in software.
+[`natmod/`](natmod) builds `jpegio.mpy` from this repository's C, with
+`JpegDecoder` and `JpegEncoder` in it, both in software. It uses the
+[native module build kit](https://github.com/PyDevices/micropython-natmod),
+which the first build clones into `natmod/` at the commit `NATMOD_KIT_REF`
+names (set `NATMOD_DIR` to use your own checkout). Point `MPY_DIR` at a
+checkout of the MicroPython release the board runs, with `mpy-cross` built,
+since a native file's format is tied to it:
 
-```sh
-make -C modules/jpegio/natmod MPY_DIR=/path/to/micropython ARCH=x64
+```bash
+git clone --branch v1.29.0 https://github.com/micropython/micropython
+make -C micropython/mpy-cross
+make -C natmod MPY_DIR="$PWD/micropython" ARCH=xtensawin
 ```
 
-Install pyelftools and the compiler for your target, and put that compiler
-on your `PATH`.
+The build needs pyelftools and `ar` in the Python that Make runs, and the
+compiler for your target on your `PATH`.
 
 | `ARCH` | Target | Compiler | Size |
 |---|---|---|---|
-| `x64` | MicroPython unix on x86-64 | `gcc` | 23,972 bytes |
-| `xtensawin` | ESP32, ESP32-S3 | `xtensa-esp-elf-gcc` | 20,298 bytes |
-| `rv32imc` | ESP32-C3, ESP32-C6, ESP32-P4 | `riscv64-unknown-elf-gcc` with picolibc | 26,106 bytes |
-| `armv6m` | RP2040 | `arm-none-eabi-gcc` | 25,258 bytes |
-| `armv7emsp` | RP2350 in Arm mode, STM32 with a single-precision FPU | `arm-none-eabi-gcc` | 19,330 bytes |
+| `x64` | MicroPython unix on x86-64 | `gcc` | 23.4 KB |
+| `xtensawin` | ESP32, ESP32-S3 | `xtensa-esp-elf-gcc` | 19.8 KB |
+| `rv32imc` | ESP32-C3, ESP32-C6, ESP32-P4 | `riscv64-unknown-elf-gcc` with picolibc | 25.6 KB |
+| `armv6m` | RP2040 | `arm-none-eabi-gcc` | 24.6 KB |
+| `armv7emsp` | RP2350 in Arm mode, STM32 with a single-precision FPU | `arm-none-eabi-gcc` | 18.9 KB |
 
 The released `xtensawin` file uses hardware floating-point instructions in
 the encoder and zero-overhead loop instructions in both codecs. The
@@ -356,8 +396,6 @@ firmware build without them: `JpegDecoder(hardware=True)` raises `OSError`,
 empty. It leaves out `jpegio._api`, the table other firmware modules use to
 call the encoder from C.
 
-When you publish a `jpegio-vX.Y.Z` release, untick **Set as latest**.
-
 ## Credits
 
 The decoder is ChaN's TJpgDec and the software encoder is the JPEG writer
@@ -370,7 +408,7 @@ of CircuitPython's jpegio by Jeff Epler for Adafruit Industries (MIT).
 ## LVGL image decoder
 
 The decoder itself ([`lvgl_decoder.c`](src/lvgl_decoder.c)) is compiled only beside
-`lvgl` (see Build); the two Python names below exist on every
+`lvgl` (see [Build it into firmware](#build-it-into-firmware)); the two Python names below exist on every
 build. It is an ordinary LVGL image decoder named `"jpegio"`
 (`lv_image_decoder_t.name`), created with `lv_image_decoder_create`, so
 `lv.image(...).set_src(...)` and every other LVGL image path decode
@@ -419,7 +457,7 @@ registering twice adds nothing. On a build with no decoder in it, `()`
 always.
 
 **Why these two names are unconditional.** The general rule and the check that
-enforces it are in [displayif's docs/qstrs-and-usermod-defines.md](../displayif/docs/qstrs-and-usermod-defines.md);
+enforces it are in [displayif's docs/qstrs-and-usermod-defines.md](https://github.com/PyDevices/omnipython-builds/blob/main/modules/displayif/docs/qstrs-and-usermod-defines.md);
 this is where it was first found. They are module attributes on
 every build, and only `lvgl_decoder.c` is conditional. Partly so the API
 never silently disappears when the sibling scan misses — a decoder-less
@@ -484,3 +522,5 @@ LVGL does **not** try another decoder after a failed open — its
 `lv_image_decoder.c` assumes a decoder that could read the info can open
 the image — so the failure is final for that draw and logged at
 `LV_LOG_WARN`. No Python exception is raised from inside LVGL's draw path.
+
+OmniPython is made by [PyDevices](https://pydevices.com).
