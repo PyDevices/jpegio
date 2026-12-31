@@ -12,7 +12,7 @@ JPEGIO_MOD_DIR := $(USERMOD_DIR)
 # The _api headers come from the natmod kit. Set MODULE_API_DIR to its
 # natmod/include folder if the kit is not checked out beside this module.
 JPEGIO_API_DIR := $(MODULE_API_DIR)
-ifeq ($(origin MODULE_API_DIR),undefined)
+ifeq ($(strip $(MODULE_API_DIR)),)
 JPEGIO_API_DIR := $(patsubst %/module_api.h,%,$(firstword $(wildcard \
     $(USERMOD_DIR)/../micropython-natmod/natmod/include/module_api.h \
     $(USERMOD_DIR)/../.micropython-natmod/natmod/include/module_api.h)))
