@@ -12,12 +12,14 @@ JPEGIO_MOD_DIR := $(USERMOD_DIR)
 # The _api headers come from the natmod kit. Set MODULE_API_DIR to its
 # natmod/include folder if the kit is not checked out beside this module.
 JPEGIO_API_DIR := $(MODULE_API_DIR)
-ifeq ($(origin MODULE_API_DIR),undefined)
+ifeq ($(strip $(MODULE_API_DIR)),)
 JPEGIO_API_DIR := $(patsubst %/module_api.h,%,$(firstword $(wildcard \
     $(USERMOD_DIR)/../micropython-natmod/natmod/include/module_api.h \
     $(USERMOD_DIR)/../.micropython-natmod/natmod/include/module_api.h)))
 ifeq ($(JPEGIO_API_DIR),)
-$(error jpegio: set MODULE_API_DIR to the kit's natmod/include or run 'git clone -b v0.2.0 https://github.com/PyDevices/micropython-natmod' beside jpegio)
+$(error jpegio: set MODULE_API_DIR to the kit's natmod/include or clone the kit beside jpegio. \
+    Run 'git clone https://github.com/PyDevices/micropython-natmod' and \
+    check out NATMOD_KIT_REF from natmod/Makefile)
 endif
 endif
 CFLAGS_USERMOD += -I$(JPEGIO_API_DIR)

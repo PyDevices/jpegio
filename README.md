@@ -304,7 +304,9 @@ the kit beside jpegio, then put jpegio in `USER_C_MODULES`.
 
 ```bash
 git clone https://github.com/PyDevices/jpegio
-git clone -b v0.2.0 https://github.com/PyDevices/micropython-natmod
+kit_ref=$(sed -n 's/^NATMOD_KIT_REF ?= //p' jpegio/natmod/Makefile)
+git clone https://github.com/PyDevices/micropython-natmod
+git -C micropython-natmod checkout "$kit_ref"
 make -C micropython/ports/unix submodules
 make -C micropython/ports/unix USER_C_MODULES="$PWD/jpegio"
 ```
