@@ -18,6 +18,9 @@ omip.install("jpegio")
 `mip.install("github:PyDevices/omnipython/lib/omip.py")` once to put it on the
 board. Plain `mip` can't choose a native file.
 
+See [jpegio in the native module catalogue](https://pydevices.github.io/native-modules/#jpegio)
+for the boards and platforms it has been tested on.
+
 ```python
 import jpegio
 
@@ -297,23 +300,18 @@ jpegio is a MicroPython user C module, and this repository is its folder. It
 publishes `jpegio._api` through two headers from the
 [native module build kit](https://github.com/PyDevices/micropython-natmod),
 `module_api.h` and `module_api_head.h` in its `natmod/include` folder. Clone
-both, then name jpegio in `USER_C_MODULES` and the kit's headers in
-`MODULE_API_DIR`:
+the kit beside jpegio, then put jpegio in `USER_C_MODULES`.
 
 ```bash
 git clone https://github.com/PyDevices/jpegio
-git init kit
-git -C kit fetch --depth 1 https://github.com/PyDevices/micropython-natmod \
-    "$(sed -n 's/^NATMOD_KIT_REF ?= //p' jpegio/natmod/Makefile)"
-git -C kit checkout FETCH_HEAD
+git clone -b v0.2.0 https://github.com/PyDevices/micropython-natmod
 make -C micropython/ports/unix submodules
-make -C micropython/ports/unix USER_C_MODULES="$PWD/jpegio" \
-    MODULE_API_DIR="$PWD/kit/natmod/include"
+make -C micropython/ports/unix USER_C_MODULES="$PWD/jpegio"
 ```
 
-The ports that build with CMake, such as `rp2` and `esp32`, take the same two
-settings. Without `MODULE_API_DIR`, the headers are looked for in the folder
-that holds `jpegio`.
+The build also finds a sibling checkout named `.micropython-natmod`. If the
+kit is elsewhere, set `MODULE_API_DIR` to its `natmod/include` folder. The
+same settings apply to CMake ports such as `rp2` and `esp32`.
 
 The pieces:
 

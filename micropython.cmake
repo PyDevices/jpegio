@@ -15,22 +15,31 @@ if(NOT JPEGIO_REVISION)
     set(JPEGIO_REVISION "unknown")
 endif()
 
-# module_api.h and module_api_head.h, which publish jpegio._api, are the natmod
-# kit's (natmod/include in PyDevices/micropython-natmod). Set MODULE_API_DIR,
-# as a CMake or an environment variable, to that folder; without it they are
-# looked for beside this module's folder.
-if(NOT MODULE_API_DIR)
-    if(DEFINED ENV{MODULE_API_DIR})
-        set(MODULE_API_DIR $ENV{MODULE_API_DIR})
-    else()
-        set(MODULE_API_DIR ${CMAKE_CURRENT_LIST_DIR}/..)
+# The _api headers come from the natmod kit. Set MODULE_API_DIR to its
+# natmod/include folder if the kit is not checked out beside this module.
+if(MODULE_API_DIR)
+    set(JPEGIO_API_DIR "${MODULE_API_DIR}")
+elseif(DEFINED ENV{MODULE_API_DIR})
+    set(JPEGIO_API_DIR "$ENV{MODULE_API_DIR}")
+else()
+    foreach(_kit micropython-natmod .micropython-natmod)
+        set(JPEGIO_API_DIR "${CMAKE_CURRENT_LIST_DIR}/../${_kit}/natmod/include")
+        if(EXISTS "${JPEGIO_API_DIR}/module_api.h")
+            break()
+        endif()
+        unset(JPEGIO_API_DIR)
+    endforeach()
+    if(NOT JPEGIO_API_DIR)
+        message(FATAL_ERROR
+            "jpegio: set MODULE_API_DIR to the kit's natmod/include or run "
+            "'git clone -b v0.2.0 https://github.com/PyDevices/micropython-natmod' beside jpegio")
     endif()
 endif()
 
 add_library(usermod_jpegio INTERFACE)
 target_compile_definitions(usermod_jpegio INTERFACE JPEGIO_REVISION=\"${JPEGIO_REVISION}\")
 target_include_directories(usermod_jpegio INTERFACE
-    ${MODULE_API_DIR}
+    ${JPEGIO_API_DIR}
     ${JPEGIO_THIRD_PARTY}/tjpgd
     ${JPEGIO_THIRD_PARTY}/jpegenc
 )
