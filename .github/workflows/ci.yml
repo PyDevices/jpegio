@@ -63,6 +63,13 @@ jobs:
       - name: The C function table, jpegio._api
         run: mpy/ports/unix/build-standard/micropython jpegio/tests/check_api.py
 
+      - name: Build again with the kit beside jpegio and no MODULE_API_DIR
+        run: |
+          cp -r kit micropython-natmod
+          make -C mpy/ports/unix -j4 BUILD=build-sibling USER_C_MODULES="$GITHUB_WORKSPACE/jpegio"
+          mpy/ports/unix/build-sibling/micropython jpegio/tests/check_api.py
+          rm -rf micropython-natmod
+
       - name: The golden corpus (no Pillow needed)
         run: mpy/ports/unix/build-standard/micropython jpegio/tests/test_jpegio.py
 
