@@ -9,7 +9,11 @@
 # and the build stays LVGL-less.
 
 JPEGIO_MOD_DIR := $(USERMOD_DIR)
-CFLAGS_USERMOD += -I$(JPEGIO_MOD_DIR)/..
+# module_api.h and module_api_head.h, which publish jpegio._api, are the natmod
+# kit's (natmod/include in PyDevices/micropython-natmod). Set MODULE_API_DIR to
+# that folder; without it they are looked for beside this module's folder.
+MODULE_API_DIR ?= $(JPEGIO_MOD_DIR)/..
+CFLAGS_USERMOD += -I$(MODULE_API_DIR)
 JPEGIO_DIR := $(JPEGIO_MOD_DIR)/src
 JPEGIO_THIRD_PARTY := $(JPEGIO_MOD_DIR)/third_party
 

@@ -19,7 +19,6 @@
 #include "py/objstr.h"
 
 #include "tjpgd.h"
-#include "module_api.h"
 #include "jpegio.h"
 #include "jpegio_hw.h"
 

@@ -54,7 +54,7 @@ jpegio.register_lvgl_decoder() and jpegio.lvgl_decoders() are module
 attributes on EVERY build, the first raising RuntimeError that names the
 missing sibling, the second returning ().
 
-    builds/unix/standard/micropython modules/jpegio/tests/test_jpegio_lvgl.py
+    micropython tests/test_jpegio_lvgl.py
 """
 import sys
 

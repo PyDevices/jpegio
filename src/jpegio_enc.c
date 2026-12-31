@@ -20,7 +20,6 @@
 #include "py/objstr.h"
 #include "py/runtime.h"
 
-#include "module_api.h"
 #include "jpegio.h"
 #include "jpegio_hw.h"
 #include "jpegenc.h"

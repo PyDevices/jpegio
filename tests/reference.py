@@ -5,7 +5,7 @@
 
 """Pillow fidelity reference for the jpegio corpus -> frames/reference.json.
 
-Run:  python3 modules/jpegio/tests/reference.py        (needs Pillow; 12.3 used)
+Run:  python3 tests/reference.py        (needs Pillow; 12.3 used)
 
 For every baseline (SOF0) frame in frames/ that Pillow can decode:
 
