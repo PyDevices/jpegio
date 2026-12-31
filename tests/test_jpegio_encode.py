@@ -32,7 +32,7 @@ synthetic frames carry only the exactness checks.
 and every encoded file is written to tests/encoded/ (or --out DIR) for
 check_encode_pil.py, which decodes each with Pillow on the host.
 
-    builds/unix/standard/micropython -X heapsize=16M modules/jpegio/tests/test_jpegio_encode.py
+    micropython -X heapsize=16M tests/test_jpegio_encode.py
 """
 
 import gc

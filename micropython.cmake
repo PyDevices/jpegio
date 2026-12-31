@@ -15,10 +15,22 @@ if(NOT JPEGIO_REVISION)
     set(JPEGIO_REVISION "unknown")
 endif()
 
+# module_api.h and module_api_head.h, which publish jpegio._api, are the natmod
+# kit's (natmod/include in PyDevices/micropython-natmod). Set MODULE_API_DIR,
+# as a CMake or an environment variable, to that folder; without it they are
+# looked for beside this module's folder.
+if(NOT MODULE_API_DIR)
+    if(DEFINED ENV{MODULE_API_DIR})
+        set(MODULE_API_DIR $ENV{MODULE_API_DIR})
+    else()
+        set(MODULE_API_DIR ${CMAKE_CURRENT_LIST_DIR}/..)
+    endif()
+endif()
+
 add_library(usermod_jpegio INTERFACE)
 target_compile_definitions(usermod_jpegio INTERFACE JPEGIO_REVISION=\"${JPEGIO_REVISION}\")
 target_include_directories(usermod_jpegio INTERFACE
-    ${CMAKE_CURRENT_LIST_DIR}/..
+    ${MODULE_API_DIR}
     ${JPEGIO_THIRD_PARTY}/tjpgd
     ${JPEGIO_THIRD_PARTY}/jpegenc
 )

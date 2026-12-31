@@ -5,7 +5,7 @@
 
 """Build the jpegio test corpus in frames/ and write frames/README.md.
 
-Run:  python3 modules/jpegio/tests/make_corpus.py        (needs Pillow; 12.3 used)
+Run:  python3 tests/make_corpus.py        (needs Pillow; 12.3 used)
 
 Every synthetic frame is the same procedural test pattern, drawn in pure
 Python and encoded by Pillow/libjpeg:

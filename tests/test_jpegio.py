@@ -29,7 +29,7 @@ The Phase 1 gate of the org's docs/jpegio-vision.md, checked mechanically:
 Run from anywhere (paths come from __file__) with the
 unix MicroPython built with this repo on USER_C_MODULES:
 
-    builds/unix/standard/micropython modules/jpegio/tests/test_jpegio.py [--record]
+    micropython tests/test_jpegio.py [--record]
 
 Plain asserts; needs only the built interpreter and frames/.  Pillow's side is
 frozen in frames/reference.json by reference.py, so Pillow is not needed here.
