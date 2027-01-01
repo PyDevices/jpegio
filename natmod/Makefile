@@ -16,7 +16,7 @@ vpath jpegenc.c ../third_party/jpegenc
 # The shared build kit, fetched here at the pinned tag on the first build.
 # It also has module_api.h, which publishes jpegio._api. NATMOD_KIT_REF takes a
 # tag or a commit. Set NATMOD_DIR to use a checkout of your own.
-NATMOD_KIT_REF ?= v0.2.0
+NATMOD_KIT_REF ?= v0.2.1
 NATMOD_DIR ?= $(CURDIR)/.natmod-$(NATMOD_KIT_REF)/natmod
 NATMOD_BINDINGS = ../src/jpegio.c ../src/jpegio_enc_type.h
 NATMOD_BINDING_OBJ = jpegio_natmod.o
